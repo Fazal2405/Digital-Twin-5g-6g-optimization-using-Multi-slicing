@@ -1,3 +1,4 @@
+from multislice.dt_environment import DigitalTwinEnvironment
 from src.multislice.agent import DDPGAgent, DDPGConfig
 from src.multislice.environment import (
     EnvironmentConfig,
@@ -15,9 +16,14 @@ def main():
 
     reward_function = ServiceAwareReward()
 
-    environment = MultiSliceEnvironment(
+    physical_environment = MultiSliceEnvironment(
+
         config=environment_config,
         reward_function=reward_function,
+    )
+
+    environment = DigitalTwinEnvironment(
+        physical_environment
     )
 
     agent = DDPGAgent(
