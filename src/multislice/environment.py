@@ -109,6 +109,7 @@ class MultiSliceEnvironment:
             empty,
             [False] * self.config.num_users,
         )
+        info["state"] = {"observation": observation.copy(), "step": self.step_count}
         return observation, info
 
     def set_twin_sync_error(self, error: float) -> None:
@@ -225,6 +226,8 @@ class MultiSliceEnvironment:
                     previous_action=old_action,
                 )
             )
+            if not math.isfinite(reward):
+                raise ValueError("Reward must be finite.")
 
         self.previous_action = allocation
         self.previous_latency_ms = latency_ms
@@ -237,10 +240,11 @@ class MultiSliceEnvironment:
     def _normalize_action(action: Sequence[float]) -> list[float]:
         """Clip six requested shares and scale each resource group to at most 1."""
 
-        if len(action) != 6:
-            raise ValueError("Action must contain six values.")
+        action_array = np.asarray(action, dtype=np.float64)
+        if action_array.shape != (6,):
+            raise ValueError("Action must have shape (6,).")
 
-        result = [float(value) for value in action]
+        result = action_array.tolist()
         if any(not math.isfinite(value) for value in result):
             raise ValueError("Action values must be finite.")
 
@@ -315,9 +319,9 @@ class MultiSliceEnvironment:
             average_queue = sum(
                 self.queues_mbit[i] for i in indices
             ) / len(indices)
-            active_fraction = sum(
+            active_user_count = sum(
                 self.offered_mbps[i] > 0.0 for i in indices
-            ) / len(indices)
+            )
 
             state.extend(
                 [
@@ -326,7 +330,7 @@ class MultiSliceEnvironment:
                     min(1.0, average_queue / 0.1),
                     self.previous_action[SLICE_ORDER.index(slice_type)],
                     self.previous_action[SLICE_ORDER.index(slice_type) + 3],
-                    active_fraction,
+                    float(active_user_count),
                 ]
             )
 
