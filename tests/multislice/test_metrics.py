@@ -63,6 +63,7 @@ def test_success_counts_cannot_exceed_attempts():
 
 def test_resource_utilization_respects_available_budget():
     assert resource_utilization(allocated=15.0, available=20.0) == 0.75
+    assert resource_utilization(allocated=20.0 + 1e-12, available=20.0) == 1.0
 
     with pytest.raises(ValueError):
         resource_utilization(allocated=21.0, available=20.0)

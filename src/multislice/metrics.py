@@ -98,9 +98,10 @@ def resource_utilization(allocated: float, available: float) -> float:
         raise ValueError("available resource must be positive.")
     if allocated < 0.0:
         raise ValueError("allocated resource must be non-negative.")
-    if allocated > available:
+    tolerance = 1e-9 * max(1.0, available)
+    if allocated - available > tolerance:
         raise ValueError("allocated resource cannot exceed available resource.")
-    return allocated / available
+    return min(allocated / available, 1.0)
 
 
 def jain_fairness(values: Sequence[float]) -> float:
