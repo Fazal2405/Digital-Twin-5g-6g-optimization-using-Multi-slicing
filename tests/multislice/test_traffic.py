@@ -1,5 +1,5 @@
-from src.multislice.slices import SliceType
-from src.multislice.traffic import TrafficGenerator
+from multislice.slices import SliceType
+from multislice.traffic import TrafficGenerator
 
 
 def test_same_seed_generates_same_traffic():

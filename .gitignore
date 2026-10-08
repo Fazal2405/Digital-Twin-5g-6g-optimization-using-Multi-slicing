@@ -6,3 +6,4 @@ __pycache__/
 results/**/*.png
 results/**/*.csv
 results/**/*.json
+*.egg-info/

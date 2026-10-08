@@ -1,8 +1,8 @@
 import pytest
 
-from src.multislice.metrics import calculate_step_metrics
-from src.multislice.slices import SliceType
-from src.multislice.users import create_users
+from multislice.metrics import calculate_step_metrics
+from multislice.slices import SliceType
+from multislice.users import create_users
 
 
 def test_metrics_include_each_slice_and_network():

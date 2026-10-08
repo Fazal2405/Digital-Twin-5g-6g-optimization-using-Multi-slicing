@@ -1,7 +1,7 @@
 from collections import Counter
 
-from src.multislice.slices import SliceType
-from src.multislice.users import create_users
+from multislice.slices import SliceType
+from multislice.users import create_users
 
 
 def test_six_users_are_split_equally_across_slices():

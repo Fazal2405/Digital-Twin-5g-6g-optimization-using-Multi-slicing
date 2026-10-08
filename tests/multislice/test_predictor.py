@@ -1,7 +1,7 @@
 import pytest
 
-from src.multislice.predictor import EMATrafficPredictor
-from src.multislice.slices import SliceType
+from multislice.predictor import EMATrafficPredictor
+from multislice.slices import SliceType
 
 
 def test_first_observation_becomes_initial_estimate():

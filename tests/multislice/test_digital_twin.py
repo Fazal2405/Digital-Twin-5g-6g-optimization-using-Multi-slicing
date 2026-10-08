@@ -1,12 +1,12 @@
 import numpy as np
 import pytest
 
-from src.multislice.digital_twin import (
+from multislice.digital_twin import (
     DigitalTwin,
     PhysicalState,
     SlicePhysicalState,
 )
-from src.multislice.slices import SliceType
+from multislice.slices import SliceType
 
 
 def make_physical_state(embb_demand=100.0):

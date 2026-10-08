@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 
-from src.multislice.agent import DDPGAgent, DDPGConfig
+from multislice.agent import DDPGAgent, DDPGConfig
 
 
 def make_agent():

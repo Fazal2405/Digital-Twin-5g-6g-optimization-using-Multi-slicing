@@ -1,6 +1,6 @@
 import pytest
 
-from src.multislice.slices import (
+from multislice.slices import (
     DEFAULT_SLICES,
     SliceSpec,
     SliceType,

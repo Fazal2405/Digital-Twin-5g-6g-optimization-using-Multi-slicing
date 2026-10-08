@@ -1,6 +1,6 @@
 import pytest
 
-from src.multislice.reward import RewardWeights, ServiceAwareReward
+from multislice.reward import RewardWeights, ServiceAwareReward
 
 
 def good_metrics():

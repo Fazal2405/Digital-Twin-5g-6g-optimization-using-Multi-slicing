@@ -1,7 +1,7 @@
 import numpy as np
 
-from src.multislice.agent import DDPGAgent, DDPGConfig
-from src.multislice.trainer import AgentTrainer
+from multislice.agent import DDPGAgent, DDPGConfig
+from multislice.trainer import AgentTrainer
 
 
 class FakeEnvironment:

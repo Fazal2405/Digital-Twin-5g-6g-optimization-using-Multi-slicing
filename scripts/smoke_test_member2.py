@@ -1,13 +1,13 @@
 import numpy as np
 
-from src.multislice.agent import DDPGAgent, DDPGConfig
-from src.multislice.digital_twin import (
+from multislice.agent import DDPGAgent, DDPGConfig
+from multislice.digital_twin import (
     DigitalTwin,
     PhysicalState,
     SlicePhysicalState,
 )
-from src.multislice.reward import ServiceAwareReward
-from src.multislice.slices import SliceType
+from multislice.reward import ServiceAwareReward
+from multislice.slices import SliceType
 
 
 def make_physical_state(step: int) -> PhysicalState:
