@@ -61,18 +61,20 @@ def test_step_serves_slice_traffic_and_reports_metrics():
     assert result.fairness > 0.0
 
 
-def test_zero_urlcc_allocation_creates_backlog_and_late_delivery():
+def test_zero_urllc_allocation_creates_backlog_and_late_delivery():
     environment = _small_environment()
-    no_urlcc_service = _full_allocation()
-    no_urlcc_service[SliceType.URLLC] = SliceAllocation(0.0, 0.0)
+    no_urllc_service = _full_allocation()
+    no_urllc_service[SliceType.URLLC] = SliceAllocation(0.0, 0.0)
 
-    first = environment.step(no_urlcc_service)
-    second = environment.step(_full_allocation())
+    first = environment.step(no_urllc_service)
+    second = environment.step(no_urllc_service)
+    third = environment.step(_full_allocation())
 
     assert first.slice_results[SliceType.URLLC].queued_packets == 1
-    assert second.slice_results[SliceType.URLLC].delivered_packets == 2
-    assert second.slice_results[SliceType.URLLC].deadline_violation_rate == 1.0
-    assert second.slice_results[SliceType.URLLC].reliability == 0.0
+    assert second.slice_results[SliceType.URLLC].queued_packets == 2
+    assert third.slice_results[SliceType.URLLC].delivered_packets == 3
+    assert third.slice_results[SliceType.URLLC].deadline_violation_rate == pytest.approx(1 / 3)
+    assert third.slice_results[SliceType.URLLC].reliability == pytest.approx(2 / 3)
 
 
 def test_allocation_must_cover_each_slice_and_respect_budget():
@@ -102,3 +104,16 @@ def test_environment_stops_at_episode_limit_until_reset():
 
     environment.reset()
     assert environment.done is False
+
+
+def test_observation_contains_normalized_queue_and_previous_action_features():
+    environment = _small_environment()
+
+    initial = environment.observation()
+    environment.step(_full_allocation())
+    next_observation = environment.observation()
+
+    assert len(initial.vector) == 16
+    assert initial.progress == 0.0
+    assert next_observation.progress == pytest.approx(1 / 3)
+    assert next_observation.slice_states[SliceType.EMBB].previous_bandwidth_fraction == pytest.approx(1 / 3)

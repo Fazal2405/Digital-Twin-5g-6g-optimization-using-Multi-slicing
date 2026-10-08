@@ -28,6 +28,7 @@ from src.multislice.slices import (
     allocate_user_counts,
     validate_slice_mix,
 )
+from src.multislice.state import StateBuilder, StateObservation
 from src.multislice.traffic import TrafficConfig, TrafficGenerator
 
 
@@ -39,7 +40,7 @@ class EnvironmentConfig:
     episode_steps: int = 100
     total_bandwidth_mhz: float = 20.0
     total_power_watts: float = 100.0
-    step_duration_s: float = 0.1
+    step_duration_s: float = 0.005
     reference_snr_linear: float = 100.0
 
     def __post_init__(self) -> None:
@@ -130,6 +131,7 @@ class MultiSliceEnvironment:
         self._seed = seed
         self.user_slices: dict[int, SliceType] = {}
         self._queues: dict[SliceType, list[Packet]] = {}
+        self._previous_allocations: dict[SliceType, SliceAllocation] = {}
         self.current_step = 0
         self.done = False
         self.reset()
@@ -147,9 +149,38 @@ class MultiSliceEnvironment:
                 user_id += 1
 
         self._queues = {spec.slice_type: [] for spec in self.slices}
+        self._previous_allocations = {
+            spec.slice_type: SliceAllocation(0.0, 0.0) for spec in self.slices
+        }
         self.current_step = 0
         self.done = False
         return dict(self.user_slices)
+
+    def observation(self) -> StateObservation:
+        """Return normalized queues and previous allocations for a policy."""
+
+        return StateBuilder().build(
+            current_step=self.current_step,
+            episode_steps=self.config.episode_steps,
+            user_slices=self.user_slices,
+            queue_packets={
+                slice_type: len(queue) for slice_type, queue in self._queues.items()
+            },
+            queue_bytes={
+                slice_type: sum(packet.size_bytes for packet in queue)
+                for slice_type, queue in self._queues.items()
+            },
+            previous_bandwidth_mhz={
+                slice_type: allocation.bandwidth_mhz
+                for slice_type, allocation in self._previous_allocations.items()
+            },
+            previous_power_watts={
+                slice_type: allocation.power_watts
+                for slice_type, allocation in self._previous_allocations.items()
+            },
+            total_bandwidth_mhz=self.config.total_bandwidth_mhz,
+            total_power_watts=self.config.total_power_watts,
+        )
 
     def step(self, allocations: Mapping[SliceType, SliceAllocation]) -> StepResult:
         """Apply one allocation and return generated, served, and queued traffic."""
@@ -201,6 +232,7 @@ class MultiSliceEnvironment:
                 mmtc_attempted_devices=len(attempted_mmtc_devices),
             )
 
+        self._previous_allocations = dict(allocations)
         self.current_step += 1
         self.done = self.current_step >= self.config.episode_steps
         total_bandwidth = sum(item.bandwidth_mhz for item in allocations.values())
