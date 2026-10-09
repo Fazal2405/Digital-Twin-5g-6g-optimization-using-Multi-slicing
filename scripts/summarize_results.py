@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 from statistics import fmean, pstdev
@@ -37,11 +38,27 @@ def calculate_statistics(values):
 
 
 def main():
-    input_file = Path("results/digital_twin/evaluation.json")
+    parser = argparse.ArgumentParser(
+        description="Summarize evaluation results."
+    )
+
+    parser.add_argument(
+        "--model",
+        required=True,
+        choices=["baseline", "digital_twin"],
+        help="Model results to summarize.",
+    )
+
+    args = parser.parse_args()
+    model_name = args.model
+
+    input_file = Path(
+        f"results/{model_name}/evaluation.json"
+    )
 
     if not input_file.exists():
         raise FileNotFoundError(
-            "evaluation.json not found. Run evaluate_digital_twin.py first."
+            f"Evaluation file not found: {input_file}"
         )
 
     records = json.loads(
@@ -54,6 +71,7 @@ def main():
     ]
 
     summary = {
+        "model": model_name,
         "episodes": len(records),
         "reward": calculate_statistics(rewards),
         "metrics": {},
@@ -75,7 +93,7 @@ def main():
             )
 
     output_file = Path(
-        "results/digital_twin/evaluation_summary.json"
+        f"results/{model_name}/evaluation_summary.json"
     )
 
     output_file.write_text(
@@ -83,7 +101,7 @@ def main():
         encoding="utf-8",
     )
 
-    print("Evaluation summary created.")
+    print(f"Model: {model_name}")
     print(f"Episodes: {summary['episodes']}")
     print(
         f"Average reward: "
