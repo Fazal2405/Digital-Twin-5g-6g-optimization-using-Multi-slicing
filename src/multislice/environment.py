@@ -1,6 +1,6 @@
 """Small NTN environment for testing multi-slice resource allocation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import random
 
@@ -9,7 +9,7 @@ from typing import Sequence
 
 from .metrics import calculate_step_metrics
 from .slices import SliceType
-from .traffic import TrafficGenerator
+from .traffic import TrafficConfig, TrafficGenerator
 from .users import User, create_users
 
 
@@ -36,6 +36,9 @@ class EnvironmentConfig:
     urllc_deadline_ms: float = 10.0
     noise_power_w: float = 1e-13
     rician_k_factor: float = 5.0
+    traffic_config: TrafficConfig = field(
+        default_factory=TrafficConfig
+    )
 
     def __post_init__(self) -> None:
         positive_values = (
@@ -83,7 +86,10 @@ class MultiSliceEnvironment:
             area_size_m=self.config.area_size_m,
             seed=seed,
         )
-        self.traffic = TrafficGenerator(seed=seed + 1)
+        self.traffic = TrafficGenerator(
+            seed=seed + 1,
+            config=self.config.traffic_config,
+        )
         self.user_slices = [user.slice_type for user in self.users]
 
         midpoint = self.config.area_size_m / 2.0

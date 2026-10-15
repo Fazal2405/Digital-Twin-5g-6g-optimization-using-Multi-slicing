@@ -7,3 +7,4 @@ results/**/*.png
 results/**/*.csv
 results/**/*.json
 *.egg-info/
+results/**/*.pt

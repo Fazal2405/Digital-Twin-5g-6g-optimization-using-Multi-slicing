@@ -11,6 +11,7 @@ from multislice.environment import (
 )
 from multislice.reward import ServiceAwareReward
 from multislice.trainer import AgentTrainer
+from multislice.traffic import TrafficConfig
 
 
 def make_json_safe(value):
@@ -48,6 +49,10 @@ def main():
         config=EnvironmentConfig(
             num_users=6,
             episode_steps=20,
+            traffic_config=TrafficConfig(
+                embb_burst_probability=0.50,
+                embb_burst_multiplier=3.0,
+            ),
         ),
         reward_function=ServiceAwareReward(),
     )
