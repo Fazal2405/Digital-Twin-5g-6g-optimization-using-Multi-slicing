@@ -1,0 +1,132 @@
+# Multi-slice (eMBB / URLLC / mMTC) extension of the DT-DDPG simulator.
+# Tags: `paper` = value stated in Ali & Arslan (2026); `base` = inherited from
+# configs/paper_config.yaml (itself an assumption there); `assumption` = new
+# experimental assumption introduced for the multi-slice extension.
+provenance:
+  paper: "Ali and Arslan, AI-Driven Digital Twins: Optimizing 5G/6G Network Slicing With NTNs (2026)"
+  proposal: "Multi-Slice Resource Allocation Using Digital Twins and DRL for 5G/6G Networks"
+
+simulation:
+  slot_seconds: 0.001               # assumption: 1 ms scheduling slot (5G NR numerology 0)
+  slots_per_episode: 200            # assumption: 0.2 s episodes
+
+network:
+  total_bandwidth_hz: 20000000      # paper: B = 20 MHz
+  num_resource_blocks: 100          # base: 200 kHz RBs
+  minimum_resource_blocks_per_ue: 0 # assumption: queues make a starvation floor unnecessary
+  fbs_speed_mps: 10.0               # paper: v_FBS = 10 m/s
+  fbs_altitude_m: 100.0             # base
+  area_bounds_m: [0.0, 1000.0, 0.0, 1000.0]   # base
+  fbs_initial_position_m: [500.0, 500.0, 100.0]  # base
+  ue_height_m: 1.5                  # base
+  ue_max_speed_mps: 1.4             # base
+
+channel:
+  carrier_frequency_hz: 3500000000.0  # base
+  rician_k_factor: 6.0                # base
+  path_loss_exponent: 2.2             # base
+  noise_psd_dbm_per_hz: -174.0        # base
+  noise_figure_db: 7.0                # base
+  interference_w: 0.0                 # base: orthogonal RBs
+  fading_correlation: auto            # assumption: Jakes J0(2 pi f_D dt), f_D from FBS speed; or a number in [-1, 1]
+
+power:
+  min_dbm: 5.0                        # base
+  max_dbm: 23.0                       # base
+  default_dbm: 20.0                   # base
+
+# M = 10 + 10 + 30 = 50 users, matching the paper's M = 50.
+slices:
+  embb:
+    num_users: 10                     # assumption
+    packet_bits: 12000                # assumption: 1500-byte packets
+    p_on_to_off: 0.02                 # assumption: mean ON burst 50 slots
+    p_off_to_on: 0.02                 # assumption: mean OFF period 50 slots
+    packets_per_slot_on: 2.25         # assumption: 27 Mb/s per user while ON
+    packets_per_slot_off: 0.25        # assumption: 3 Mb/s per user while OFF
+    deadline_slots: null              # no deadline; undelivered traffic stays queued
+    buffer_bits: 1200000              # assumption: 100 packets per user
+  urllc:
+    num_users: 10                     # assumption
+    packet_bits: 2048                 # assumption: 256-byte packets
+    packets_per_slot: 0.3             # assumption: Poisson, ~0.6 Mb/s per user
+    deadline_slots: 5                 # assumption: 5 ms deadline, fixed before testing
+    buffer_bits: 20480                # assumption: 10 packets per user
+  mmtc:
+    num_users: 30                     # assumption (scaled up in the density scenario)
+    packet_bits: 800                  # assumption: 100-byte packets
+    activation_probability: 0.05      # assumption: Bernoulli per device per slot
+    deadline_slots: 50                # assumption: 50 ms access-delay budget; older packets count as access failures
+    buffer_bits: 8000                 # assumption: 10 packets per device
+
+digital_twin:
+  sync_interval_slots: 10             # paper example: DT update every 10 ms
+  traffic_ema_alpha: 0.3              # base: EMA factor alpha in Eq. 12
+  csi_estimation_error_db: 1.0        # assumption: log-normal CSI estimation error at sync
+  position_measurement_std_m: 2.0     # base: synchronization measurement noise
+  fbs_process_std_mps2: 0.5           # base: Kalman process noise
+
+reward:
+  # Slice-aware reward (proposed method). Every term is in [0, 1] or a
+  # comparable range; see docs/multislice.md for exact definitions.
+  w_embb: 1.0                         # assumption
+  w_urllc: 1.0                        # assumption
+  w_mmtc: 1.0                         # assumption
+  lambda_queue: 0.5                   # assumption
+  lambda_deadline: 1.0                # assumption
+  lambda_fairness: 0.5                # assumption
+  lambda_stability: 0.05              # assumption (analogue of paper lambda)
+  beta_power: 0.01                    # assumption (analogue of paper beta)
+  # Paper Eq. 16 reward used by the original DT-DDPG (Method A).
+  bandwidth_change_weight: 0.1        # paper: lambda = 0.1
+  sync_error_weight: 0.05             # paper: gamma = 0.05
+  power_weight: 0.01                  # base: beta
+  bandwidth_change_unit_hz: 1000000.0 # base
+  power_unit_w: 1.0                   # base
+  latency_cap_s: 0.05                 # assumption: L_i cap when R_i = 0 with queued data
+  processing_delay_s: 0.001           # base: T_proc in Eq. 9
+
+rl:
+  actor_hidden_layers: [256, 128]     # paper
+  critic_hidden_layers: [512, 256, 128]  # paper
+  batch_size: 64                      # paper
+  target_tau: 0.001                   # paper
+  discount_factor: 0.99               # base
+  actor_learning_rate: 0.0001         # base
+  critic_learning_rate: 0.001         # base
+  replay_capacity: 100000             # base
+  ou_theta: 0.15                      # base
+  ou_sigma_start: 0.2                 # paper
+  ou_sigma_end: 0.05                  # paper
+  ou_decay_episodes: 150              # assumption: paper decays over 500 of 1000 episodes; scaled to the budget below
+
+training:
+  episodes: 300                       # assumption: 300 x 200 = 60k transitions (base used 1000 x 60)
+  warmup_steps: 2000                  # assumption: uniform random actions before learning starts
+  train_scenario_seed_base: 1000      # training scenarios: base + seed * 100000 + episode (see below)
+  disjoint_training_scenarios: true   # each training seed gets its own scenarios (false = original shared set)
+  eval_scenario_seed_base: 900000     # held-out evaluation scenarios: base + i
+  evaluation_episodes: 30             # was 10 (v0); more scenarios -> tighter comparisons
+  validation_scenario_seed_base: 800000  # reserved for any future tuning; never used for reported results
+  validation_episodes: 20
+  training_seeds: [0, 1, 2, 3, 4]     # was [0, 1, 2] (v0)
+
+baselines:
+  static_power_dbm: 23.0              # assumption: rule-based policies transmit at P_max
+  pf_averaging_alpha: 0.05            # Proportional Fairness throughput average (same value as the base code's PF)
+
+# Options of the proposed method (B). Defaults reproduce the original B; the
+# variants B-S, B-N and B+ switch them on (src/experiments/multislice_runner.py).
+proposal:
+  share_mapping: linear               # linear = original ((a+1)/2 normalised); softmax = finer control of small shares
+  share_softmax_scale: 3.0            # softmax: shares = softmax(scale * a); max/min share ratio e^(2*scale) ~ 400
+  need_features: false                # true = add 3 twin-estimated per-slice RB needs to the state
+  mobility_features: true             # false = ablation: drop the FBS position features (x, y) from the state
+
+# Service-level objectives, fixed before any testing (assumptions). Used only to
+# report whether a slice met its SLO in an evaluation episode.
+slo:
+  embb_min_served_fraction: 0.95      # >= 95% of offered eMBB bits delivered
+  embb_max_p95_delay_ms: 50.0         # 95th-percentile eMBB packet delay
+  urllc_max_violation_rate: 0.01      # <= 1% of URLLC packets lost or late (modelled, not 3GPP URLLC)
+  mmtc_min_delivery_ratio: 0.99       # >= 99% of mMTC packets delivered within the 50 ms access budget

@@ -1,3 +1,11 @@
+> **Superseded design plan (kept for reference).** This was the project's original design
+> on `main`. The verified implementation on this branch differs in several places:
+> * users are split 10 eMBB / 10 URLLC / 30 mMTC (configurable), not 40/30/30%;
+> * power is a per-slice level in [P_min, P_max], not a share of a total power budget;
+> * a fixed intra-slice scheduler divides each slice's RBs among its users.
+>
+> See `docs/multislice.md` for the design actually implemented.
+
 # Multi-Slice NTN Digital Twin Design
 
 ## 1. Purpose
