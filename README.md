@@ -92,7 +92,7 @@ held-out test scenarios; learned methods use 5 training seeds.
 ## Setup
 
 ```bash
-python3 -m pip install -r requirements.txt     # numpy, matplotlib, PyYAML, pytest, torch
+python3 -m pip install -r requirements.txt     # numpy, matplotlib, PyYAML, pytest, torch, streamlit
 python3 -m pytest -q                           # 70 tests
 ```
 
@@ -128,6 +128,22 @@ python3 scripts/make_multislice_report.py
 
 Re-running the DT-DDPG baseline (seed 42) and method B (seed 0) from scratch
 reproduced the archived results bit-for-bit.
+
+## Dashboard
+
+The repository also includes a small inference-only dashboard for demonstrating
+the multi-slice allocation decision without retraining a model:
+
+```bash
+python3 -m pip install -r requirements.txt
+streamlit run frontend/app.py
+```
+
+It can display the queue-aware Digital-Twin reference, equal split, and static
+load-proportional policies immediately. After a local multi-slice run creates a
+`results/**/checkpoints/B_seed*.pt` file, the trained multi-slice DT-DDPG policy
+can be selected from the dashboard. Generated results and model checkpoints
+remain local and are excluded from Git.
 
 ## Team history
 
