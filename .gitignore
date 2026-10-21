@@ -10,6 +10,10 @@ results/checkpoints/
 results/**/checkpoints/
 results/**/models/
 
+# Deployable dashboard checkpoint tracked with Git LFS
+!models/
+!models/B_seed0.pt
+
 # Per-job resume caches of the multi-slice runner; their contents are already in
 # each run's eval_raw.csv / training_curves.csv / summary files.
 results/**/jobs/

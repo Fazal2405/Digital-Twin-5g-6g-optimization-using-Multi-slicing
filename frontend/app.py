@@ -37,8 +37,10 @@ DISPLAY_NAMES = {"embb": "eMBB", "urllc": "URLLC", "mmtc": "mMTC"}
 
 
 def discover_checkpoints() -> list[Path]:
-    """Find locally generated B checkpoints without adding them to Git."""
-    return sorted(ROOT.glob("results/**/checkpoints/B_seed*.pt"))
+    """Find generated checkpoints and the deployable Git-LFS model."""
+    generated = ROOT.glob("results/**/checkpoints/B_seed*.pt")
+    deployable = ROOT.glob("models/B_seed*.pt")
+    return sorted(set(generated) | set(deployable))
 
 
 def _slot_record(env: MultiSliceEnvironment, info: dict, reward: float) -> dict[str, float]:
